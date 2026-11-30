@@ -1,6 +1,7 @@
 package com.sukisu.nova.ui.component.profile
 
 import android.os.Process
+import android.os.SystemClock
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.Composable
@@ -14,18 +15,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sukisu.nova.Natives
 import com.sukisu.nova.backend.KernelManager
+import com.sukisu.nova.data.repository.AllowListSnapshot
 import com.sukisu.nova.ui.LocalUiMode
 import com.sukisu.nova.ui.UiMode
 import com.sukisu.nova.R
 import com.sukisu.nova.ui.util.getRootShell
 import com.sukisu.nova.ui.util.getKsuDaemonPath
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import androidx.core.content.edit
 
 object TemporaryRoot {
     private const val PREFS = "temporary_root"
     private val profileJson = kotlinx.serialization.json.Json { encodeDefaults = true }
+
+    // The kernel rewrites the whole .allowlist on every granted change and holds
+    // allowlist_mutex while doing it, so writes must be serialised and spaced out.
+    private val writeGate = Mutex()
+    private const val MIN_WRITE_INTERVAL_MS = 90L
+    private var lastWriteAt = 0L
+
     fun defaultMinutes(context: android.content.Context) =
         context.getSharedPreferences(PREFS, 0).getInt("minutes", 10).coerceIn(1, 10080)
 
@@ -45,14 +57,26 @@ object TemporaryRoot {
         expectedRoot: Boolean,
         updateLease: Boolean,
         seconds: Long?,
-    ): Boolean = withContext(Dispatchers.IO) {
-        fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"
-        val mode = if (!updateLease) "keep" else seconds?.toString() ?: "permanent"
-        val json = profileJson.encodeToString(Natives.Profile.serializer(), profile)
-        getRootShell().newJob().add(
-            "${quote(getKsuDaemonPath())} temporary-root apply ${KernelManager.uid()} " +
-                "$mode $expectedRoot ${quote(json)}"
-        ).exec().isSuccess
+    ): Boolean = writeGate.withLock {
+        withContext(Dispatchers.IO) {
+            fun quote(value: String) = "'" + value.replace("'", "'\\''") + "'"
+            val mode = if (!updateLease) "keep" else seconds?.toString() ?: "permanent"
+            val json = profileJson.encodeToString(Natives.Profile.serializer(), profile)
+
+            val since = SystemClock.elapsedRealtime() - lastWriteAt
+            if (since in 0 until MIN_WRITE_INTERVAL_MS) {
+                delay(MIN_WRITE_INTERVAL_MS - since)
+            }
+            val ok = runCatching {
+                getRootShell().newJob().add(
+                    "${quote(getKsuDaemonPath())} temporary-root apply ${KernelManager.uid()} " +
+                        "$mode $expectedRoot ${quote(json)}"
+                ).exec().isSuccess
+            }.getOrDefault(false)
+            lastWriteAt = SystemClock.elapsedRealtime()
+            if (ok) AllowListSnapshot.invalidate()
+            ok
+        }
     }
 }
 

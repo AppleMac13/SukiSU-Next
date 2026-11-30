@@ -122,13 +122,16 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                 }
 
                 val packages = slice.list
+                // One file read replaces one ioctl per installed package.
+                val snapshot = AllowListSnapshot.snapshot()
                 val newApps = packages.filter {
                     val ai = it.applicationInfo ?: return@filter false
                     ai.uid != WEBVIEW_ZYGOTE_UID &&
                             (ai.flags and ApplicationInfo.FLAG_HAS_CODE) != 0
                 }.map {
                     val appInfo = it.applicationInfo!!
-                    val profile = Natives.getAppProfile(it.packageName, appInfo.uid)
+                    val profile = snapshot?.resolve(it.packageName, appInfo.uid)
+                        ?: Natives.getAppProfile(it.packageName, appInfo.uid)
                     AppInfo(
                         label = appInfo.loadLabel(pm).toString(),
                         packageInfo = it,
@@ -147,7 +150,8 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                 newApps += AppInfo(
                     label = "WebView Zygote",
                     packageInfo = placeholder,
-                    profile = Natives.getAppProfile(WEBVIEW_ZYGOTE_PROFILE_KEY, WEBVIEW_ZYGOTE_UID),
+                    profile = snapshot?.resolve(WEBVIEW_ZYGOTE_PROFILE_KEY, WEBVIEW_ZYGOTE_UID)
+                        ?: Natives.getAppProfile(WEBVIEW_ZYGOTE_PROFILE_KEY, WEBVIEW_ZYGOTE_UID),
                     profileKey = WEBVIEW_ZYGOTE_PROFILE_KEY,
                     special = true,
                 )
@@ -166,9 +170,15 @@ class SuperUserRepositoryImpl : SuperUserRepository {
         runCatching {
             if (currentApps.isEmpty()) return@runCatching emptyList()
 
+            val snapshot = AllowListSnapshot.snapshot()
+                ?: return@runCatching currentApps.map {
+                    it.copy(profile = Natives.getAppProfile(it.profileKey, it.uid))
+                }
+
+            // Snapshot unchanged -> nothing to do, zero ioctls.
             currentApps.map {
-                val profile = Natives.getAppProfile(it.profileKey, it.uid)
-                it.copy(profile = profile)
+                val profile = snapshot.resolve(it.profileKey, it.uid)
+                if (profile == it.profile) it else it.copy(profile = profile)
             }
         }
     }
