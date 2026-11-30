@@ -1,6 +1,6 @@
 {
-  "versionName": "0.2.8",
+  "versionName": "0.2.9",
   "versionCode": 30997,
-  "downloadUrl": "https://applemac13.github.io/SukiSU-Next/apks/SukiSU-Next_0.2.8_30997-release.apk",
-  "changelog": "修复了钩子类型识别异常的问题，隐藏了无用UI"
+  "downloadUrl": "https://applemac13.github.io/SukiSU-Next/apks/SukiSU-Next_0.2.9_30997-release.apk",
+  "changelog": "超级用户列表改为读取内核 allowlist 快照，刷新从 1.3~2s 降到 0.2s 左右；授权写入串行化，连续点开关不再写失败"
 }
