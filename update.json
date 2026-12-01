@@ -2,5 +2,5 @@
   "versionName": "0.2.8",
   "versionCode": 30997,
   "downloadUrl": "https://applemac13.github.io/SukiSU-Next/apks/SukiSU-Next_0.2.8_30997-release.apk",
-  "changelog": "恢复了 KernelSU 与 SukiSU 线稿两个内置图标；关于页「注意」段不再把末尾版本行一起染红，版本行改为正文色小字"
+  "changelog": "增加了 App Profile 队列限制，防止内存占用过高被系统 OOM；恢复了 KernelSU 与 SukiSU 线稿两个内置图标；关于页「注意」段不再把末尾版本行一起染红，版本行改为正文色小字"
 }
