@@ -31,8 +31,8 @@ object BuiltinAppIcons {
     const val PULANA_ID = "pulana"
     const val XIANGUO_ID = "xianguo"
 
-    // 旧版内置图标 id：已从选择列表移除，仅用于识别历史设置与关闭遗留的启动别名。
     const val KERNELSU_ID = "kernelsu"
+    // 旧版内置图标 id：已从选择列表移除，仅用于识别历史设置与关闭遗留的启动别名。
     const val LOGO_ID = "sukisu_logo"
     const val ZAKO_ID = "zako"
 
@@ -48,11 +48,25 @@ object BuiltinAppIcons {
             aliasClassName = mainActivityName + "AliasDefault",
         ),
         BuiltinAppIcon(
+            id = KERNELSU_ID,
+            nameRes = R.string.app_icon_builtin_kernelsu,
+            iconRes = R.mipmap.ic_launcher_alt,
+            foregroundRes = R.mipmap.ic_launcher_alt,
+            aliasClassName = mainActivityName + "Alias",
+        ),
+        BuiltinAppIcon(
             id = SUKISU_ID,
             nameRes = R.string.app_icon_builtin_sukisu,
             iconRes = R.mipmap.ic_launcher_sukisu,
             foregroundRes = R.mipmap.ic_launcher_sukisu,
             aliasClassName = mainActivityName + "AliasSukiSU",
+        ),
+        BuiltinAppIcon(
+            id = ZAKO_ID,
+            nameRes = R.string.app_icon_builtin_zako,
+            iconRes = R.mipmap.ic_launcher_zako,
+            foregroundRes = R.mipmap.ic_launcher_zako,
+            aliasClassName = mainActivityName + "AliasZako",
         ),
         BuiltinAppIcon(
             id = AILISI_ID,
@@ -193,12 +207,8 @@ object BuiltinAppIcons {
     }
 
     private fun legacyAliasClassNames(): List<String> = listOf(
-        mainActivityName + "Alias",
-        mainActivityName + "AliasStatic",
         mainActivityName + "AliasLogo",
         mainActivityName + "AliasLogoStatic",
-        mainActivityName + "AliasZako",
-        mainActivityName + "AliasZakoStatic",
     )
 
     private fun aliasSuffix(icon: BuiltinAppIcon): String = when (icon.id) {

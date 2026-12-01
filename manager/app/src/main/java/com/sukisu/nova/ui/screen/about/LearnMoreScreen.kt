@@ -60,9 +60,14 @@ private val NoteFontSize = 17.sp
 private val AboutTitleColor = Color(0xFF000000)
 private val AboutTitleFontSize = 18.sp
 
+/** 「后端 KernelSU-Next 版本」那一行：跟随正文色、比正文再小一号 */
+private val BackendVersionFontSize = 12.sp
+private const val BACKEND_VERSION_PREFIX = "后端 KernelSU-Next 版本"
+
 // 只吃 URL 合法字符，避免把紧跟其后的中文（如"自行获取"）一起吞进链接
 private val UrlRegex = Regex("""https?://[A-Za-z0-9\-._~:/?#@!$&'()*+,;=%]+""")
 private val DoubledSchemeRegex = Regex("""(https?://)(https?://)+""")
+private val NumericEntityRegex = Regex("""&#(\d+);""")
 
 private class LinkRange(val start: Int, val end: Int, val url: String)
 
@@ -78,6 +83,9 @@ private fun readLearnMore(context: android.content.Context): String = runCatchin
  */
 private fun buildBody(body: String, linkColor: Color): BodyText {
     val text = body
+        .replace(NumericEntityRegex) { m ->
+            m.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: m.value
+        }
         .replace(DoubledSchemeRegex, "$1")
         .replace("**", "")
 
@@ -94,9 +102,19 @@ private fun buildBody(body: String, linkColor: Color): BodyText {
                 link.end,
             )
         }
+        val backendStart = text.indexOf(BACKEND_VERSION_PREFIX)
         val noteStart = text.indexOf("注意")
         if (noteStart >= 0) {
-            addStyle(SpanStyle(color = NoteColor, fontSize = NoteFontSize), noteStart, text.length)
+            val noteEnd = if (backendStart > noteStart) backendStart else text.length
+            addStyle(SpanStyle(color = NoteColor, fontSize = NoteFontSize), noteStart, noteEnd)
+        }
+        if (backendStart >= 0) {
+            val lineEnd = text.indexOf('\n', backendStart).let { if (it < 0) text.length else it }
+            addStyle(
+                SpanStyle(fontSize = BackendVersionFontSize),
+                backendStart,
+                lineEnd,
+            )
         }
         val aboutStart = text.indexOf("关于SukiSU-Next")
         if (aboutStart >= 0) {
